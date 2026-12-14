@@ -184,6 +184,11 @@ func (v *VerifyGCOptions) Run() error {
 		}
 	} else if v.Output == "json" {
 		outputRefMessage = func(gvr schema.GroupVersionResource, item *metav1.PartialObjectMetadata, ownerRef metav1.OwnerReference, level string, msg string) {
+			if level == levelError {
+				errorCount++
+			} else {
+				warningCount++
+			}
 			json.NewEncoder(v.Stdout).Encode(invalidReference{
 				Resource:       metav1.GroupVersionResource{Group: gvr.Group, Version: gvr.Version, Resource: gvr.Resource},
 				Kind:           metav1.GroupVersionKind{Group: gvr.Group, Version: gvr.Version, Kind: item.Kind},

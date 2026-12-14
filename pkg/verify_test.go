@@ -78,6 +78,7 @@ func TestVerify(t *testing.T) {
 
 		resources            []*metav1.APIResourceList
 		adjustMetadataClient func(*metadatafake.FakeMetadataClient)
+		output               string
 
 		expectOut string
 		expectErr string
@@ -388,6 +389,26 @@ func TestVerify(t *testing.T) {
 			5 errors, 0 warnings
 			`,
 		},
+		{
+			name:      "json output",
+			resources: []*metav1.APIResourceList{v1Resources},
+			output:    "json",
+			adjustMetadataClient: func(metadataClient *metadatafake.FakeMetadataClient) {
+				addObject(t, metadataClient, "v1", "pods", "Pod", "pod1", "ns1", "poduid1",
+					metav1.OwnerReference{APIVersion: "v1", Kind: "Node", Name: "node1", UID: types.UID("node1uid")},
+				)
+			},
+			expectOut: `
+			{"resource":{"group":"","version":"v1","resource":"pods"},"kind":{"group":"","version":"v1","kind":"Pod"},"namespace":"ns1","name":"pod1","ownerReference":{"apiVersion":"v1","kind":"Node","name":"node1","uid":"node1uid"},"level":"Error","message":"no object found for uid"}
+			`,
+			expectErr: `
+			fetching v1, nodes
+			got 0 items
+			fetching v1, pods
+			got 1 item
+			1 error, 0 warnings
+			`,
+		},
 	}
 
 	klog.InitFlags(nil)
@@ -415,6 +436,7 @@ func TestVerify(t *testing.T) {
 				MetadataClient:  metadataClient,
 				Stdout:          out,
 				Stderr:          err,
+				Output:          tc.output,
 			}
 			if err := opts.Validate(); err != nil {
 				t.Fatal(err)
